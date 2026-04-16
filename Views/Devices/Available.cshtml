@@ -1,0 +1,29 @@
+@model IEnumerable<Oblig1.Models.Device>
+
+<h1>Tilgjengelige enheter</h1>
+
+@if (!Model.Any()) {
+    <p><strong>Ingen enheter er tilgjengelige for utlån.</strong></p>
+}
+else {
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Navn</th>
+                <th>Type</th>
+                <th>Modellnummer</th>
+                <th>Spesifikasjoner</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var device in Model){
+                <tr>
+                    <td>@device.Name</td>
+                    <td>@device.DeviceType</td>
+                    <td>@device.ModelName</td>
+                    <td>@device.Specifications</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
