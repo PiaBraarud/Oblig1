@@ -8,5 +8,7 @@ public class Loan
     [DataType(DataType.Date)]
     public DateTime LoanDate { get; set; }
     public int DeviceId { get; set; }
+    public Device? Device { get; set; }
     public int StudentId { get; set; }
+    public Student? Student { get; set; }
 }

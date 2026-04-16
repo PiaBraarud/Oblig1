@@ -22,7 +22,11 @@ namespace Oblig1.Controllers
         // GET: Loans
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Loans.ToListAsync());
+            var loans = _context.Loans
+                .Include(loan => loan.Device)
+                .Include(loan => loan.Student); 
+                
+            return View(await loans.ToListAsync());
         }
 
         // GET: Loans/Details/5
