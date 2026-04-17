@@ -25,7 +25,7 @@ namespace Oblig1.Controllers
             var loans = _context.Loans
                 .Include(loan => loan.Device)
                 .Include(loan => loan.Student); 
-                
+
             return View(await loans.ToListAsync());
         }
 
@@ -50,6 +50,16 @@ namespace Oblig1.Controllers
         // GET: Loans/Create
         public IActionResult Create()
         {
+            var availableDevices = _context.Devices
+                .Where(device => device.IsAvailable)
+                .ToList();
+            
+            var availableStudents = _context.Students
+                .Where(student => !student.HasActiveLoan)
+                .ToList();
+
+            ViewData["DeviceId"] = new SelectList(availableDevices, "Id", "Name");
+            ViewData["StudentId"] = new SelectList(availableStudents, "Id", "StudentNumber");
             return View();
         }
 
@@ -62,7 +72,19 @@ namespace Oblig1.Controllers
         {
             if (ModelState.IsValid)
             {
+                var device = await _context.Devices.FindAsync(loan.DeviceId);
+                var student = await _context.Students.FindAsync(loan.StudentId); 
+
+                if(device == null || student == null)
+                {
+                    return NotFound();
+                }
+
+                loan.LoanDate = DateTime.Now; 
                 _context.Add(loan);
+                device.IsAvailable = false; 
+                student.HasActiveLoan = true; 
+                
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }

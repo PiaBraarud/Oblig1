@@ -19,12 +19,16 @@
             </div>
             <div class="form-group">
                 <label asp-for="DeviceId" class="control-label"></label>
-                <input asp-for="DeviceId" class="form-control" />
+                <select asp-for="DeviceId" class="form-control" asp-items="ViewBag.DeviceId">
+                <option value="">-- Velg en enhet --</option>
+                </select>
                 <span asp-validation-for="DeviceId" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <label asp-for="StudentId" class="control-label"></label>
-                <input asp-for="StudentId" class="form-control" />
+                <select asp-for="StudentId" class="form-control" asp-items="ViewBag.StudentId">
+                <option value="">-- Velg en student --</option>
+                </select>
                 <span asp-validation-for="StudentId" class="text-danger"></span>
             </div>
             <div class="form-group">
