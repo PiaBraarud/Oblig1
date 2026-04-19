@@ -79,6 +79,36 @@ namespace Oblig1.Controllers
                 {
                     return NotFound();
                 }
+            
+                var existingLoan = await _context.Loans
+                    .AnyAsync(loan => loan.StudentId == loan.StudentId);
+                if (existingLoan)
+                {
+                    ModelState.AddModelError("", "Studenten har allerede et aktivt lån.");
+                }
+
+                var deviceLoaned = await _context.Loans
+                    .AnyAsync(loan => loan.DeviceId == loan.DeviceId);
+                if (deviceLoaned)
+                {
+                    ModelState.AddModelError("", "Enheten er ikke tilgjengdelig.");
+                }
+
+            
+                if (!ModelState.IsValid)
+                {
+                    ViewData["DeviceId"] = new SelectList(
+                        _context.Devices.Where(device => !_context.Loans.Any(loan => loan.DeviceId == device.Id)),
+                        "Id", "Name"
+                    );
+
+                    ViewData["StudentId"] = new SelectList(
+                        _context.Students.Where(student => !_context.Loans.Any(loan => loan.StudentId == student.Id)),
+                        "Id", "StudentNumber"
+                    );
+                    return View(loan);
+                }
+
 
                 loan.LoanDate = DateTime.Now; 
                 _context.Add(loan);
