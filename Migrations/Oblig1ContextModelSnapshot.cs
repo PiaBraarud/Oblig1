@@ -60,6 +60,10 @@ namespace Oblig1.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeviceId");
+
+                    b.HasIndex("StudentId");
+
                     b.ToTable("Loans");
                 });
 
@@ -84,6 +88,25 @@ namespace Oblig1.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Students");
+                });
+
+            modelBuilder.Entity("Oblig1.Models.Loan", b =>
+                {
+                    b.HasOne("Oblig1.Models.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Oblig1.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+
+                    b.Navigation("Student");
                 });
 #pragma warning restore 612, 618
         }

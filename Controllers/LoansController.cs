@@ -23,8 +23,8 @@ namespace Oblig1.Controllers
         public async Task<IActionResult> Index()
         {
             var loans = _context.Loans
-                .Include(loan => loan.Device)
-                .Include(loan => loan.Student); 
+                .Include(l => l.Device)
+                .Include(l => l.Student); 
 
             return View(await loans.ToListAsync());
         }
@@ -51,11 +51,11 @@ namespace Oblig1.Controllers
         public IActionResult Create()
         {
             var availableDevices = _context.Devices
-                .Where(device => device.IsAvailable)
+                .Where(d => d.IsAvailable == true)
                 .ToList();
             
             var availableStudents = _context.Students
-                .Where(student => !student.HasActiveLoan)
+                .Where(s => s.HasActiveLoan == false)
                 .ToList();
 
             ViewData["DeviceId"] = new SelectList(availableDevices, "Id", "Name");
@@ -70,55 +70,48 @@ namespace Oblig1.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,LoanDate,DeviceId,StudentId")] Loan loan)
         {
-            if (ModelState.IsValid)
+            
+            var device = await _context.Devices.FindAsync(loan.DeviceId);
+            var student = await _context.Students.FindAsync(loan.StudentId); 
+
+            if(device == null || student == null)
             {
-                var device = await _context.Devices.FindAsync(loan.DeviceId);
-                var student = await _context.Students.FindAsync(loan.StudentId); 
-
-                if(device == null || student == null)
-                {
-                    return NotFound();
-                }
-            
-                var existingLoan = await _context.Loans
-                    .AnyAsync(loan => loan.StudentId == loan.StudentId);
-                if (existingLoan)
-                {
-                    ModelState.AddModelError("", "Studenten har allerede et aktivt lån.");
-                }
-
-                var deviceLoaned = await _context.Loans
-                    .AnyAsync(loan => loan.DeviceId == loan.DeviceId);
-                if (deviceLoaned)
-                {
-                    ModelState.AddModelError("", "Enheten er ikke tilgjengdelig.");
-                }
-
-            
-                if (!ModelState.IsValid)
-                {
-                    ViewData["DeviceId"] = new SelectList(
-                        _context.Devices.Where(device => !_context.Loans.Any(loan => loan.DeviceId == device.Id)),
-                        "Id", "Name"
-                    );
-
-                    ViewData["StudentId"] = new SelectList(
-                        _context.Students.Where(student => !_context.Loans.Any(loan => loan.StudentId == student.Id)),
-                        "Id", "StudentNumber"
-                    );
-                    return View(loan);
-                }
-
-
-                loan.LoanDate = DateTime.Now; 
-                _context.Add(loan);
-                device.IsAvailable = false; 
-                student.HasActiveLoan = true; 
-                
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                return NotFound();
             }
-            return View(loan);
+
+            var existingLoan = await _context.Loans
+                .AnyAsync(l => l.StudentId == loan.StudentId);
+            if (existingLoan)
+            {
+                ModelState.AddModelError("", "Studenten har allerede et aktivt lån");
+            }
+
+            var deviceLoaned = await _context.Loans
+                .AnyAsync(l => l.DeviceId == loan.DeviceId);
+            if (deviceLoaned)
+            {
+                ModelState.AddModelError("", "Enheten er ikke tilgjengelig.");
+            }
+
+            
+            if (!ModelState.IsValid)
+            {
+                ViewData["DeviceId"] = new SelectList(
+                    _context.Devices.Where(d => d.IsAvailable), "Id", "Name");
+
+                ViewData["StudentId"] = new SelectList(
+                    _context.Students.Where(s => !s.HasActiveLoan), "Id", "StudentNumber");
+                    
+                return View(loan);
+            }
+
+            loan.LoanDate = DateTime.Now; 
+            _context.Add(loan);
+            device.IsAvailable = false; 
+            student.HasActiveLoan = true; 
+                
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Loans/Edit/5
@@ -181,7 +174,10 @@ namespace Oblig1.Controllers
             }
 
             var loan = await _context.Loans
+                .Include(l => l.Device)
+                .Include(l => l.Student)
                 .FirstOrDefaultAsync(m => m.Id == id);
+
             if (loan == null)
             {
                 return NotFound();
@@ -195,12 +191,24 @@ namespace Oblig1.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var loan = await _context.Loans.FindAsync(id);
-            if (loan != null)
+            var loan = await _context.Loans
+                .Include(l => l.Device)
+                .Include(l => l.Student)
+                .FirstOrDefaultAsync(l => l.Id ==id);           
+
+            if (loan == null)
             {
-                _context.Loans.Remove(loan);
+                return NotFound();
             }
 
+            if (loan.Device != null && loan.Student != null)
+            {
+                loan.Device.IsAvailable = true; 
+                loan.Student.HasActiveLoan = false; 
+
+                _context.Loans.Remove(loan);
+            }
+        
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }

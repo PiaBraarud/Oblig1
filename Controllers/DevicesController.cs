@@ -28,7 +28,7 @@ namespace Oblig1.Controllers
         public async Task<IActionResult> Available()
         {
             var availableDevices = await _context.Devices
-                .Where(devices => devices.IsAvailable)
+                .Where(d => d.IsAvailable)
                 .ToListAsync();
 
             return View(availableDevices);
